@@ -61,6 +61,38 @@ make test
 
 The tests cover an exterior point, an edge point, an interior point, a missing detection (`UNKNOWN`), a missing detection at frame 25, and reloading a changed polygon after replay reset.
 
+## F02: same zone, two resolutions
+
+Launch the interactive side-by-side comparison:
+
+```bash
+make f02
+```
+
+The left panel is the native 640×360 reference. The right panel uses an aspect-preserving letterbox canvas configured in [`configs/f02.yaml`](configs/f02.yaml), initially 320×240. Press **F** to toggle the deliberate coordinate bug on the same frame, **Space** to pause/resume, **N** to step while paused, **R** to restart and reread both configurations, and **Q** or **Esc** to close.
+
+Export all 60 frames without a window:
+
+```bash
+make f02-export
+```
+
+This writes `artifacts/f02_comparison.csv` and a three-panel frame-20 image at `artifacts/f02_frame20_comparison.png` (native reference, corrected transform, and intentional mismatch). The CSV records the frame timestamp and states for reference, corrected, and defective modes. Run the frame-25 dropout as a separate replay:
+
+```bash
+python3 scripts/run_f02.py --headless --missing-frame 25 \
+  --csv artifacts/f02_missing_detection.csv --skip-png
+```
+
+To try the manual 480×320 canvas without changing the default, override the configured size:
+
+```bash
+python3 scripts/run_f02.py --headless --canvas-width 480 --canvas-height 320 \
+  --csv /tmp/f02_480x320.csv --png /tmp/f02_480x320.png
+```
+
+For 320×240, the transform is scale 0.5 with a 30 px vertical offset; the support point `(200, 220)` maps to `(100, 140)`. For 480×320, it is scale 0.75 with a 25 px vertical offset, mapping that point to `(150, 190)`. `src/minesafe/transforms.py` keeps these coordinates continuous; rounding occurs only when pixels are drawn.
+
 ## Components
 
 - `frame_source.py` renders the synthetic scene with OpenCV.
@@ -69,5 +101,6 @@ The tests cover an exterior point, an edge point, an interior point, a missing d
 - `visualizer.py` draws the grid, polygon, detection evidence, state, and measured-stage panel; it also hosts interactive controls through `demo.py`.
 - `replay.py` composes the stages and reloads configuration when reset.
 - `exporter.py` writes MP4 and CSV after the measured stages finish.
+- `transforms.py`, `f02.py`, and `f02_viewer.py` implement the letterbox geometry, per-frame comparison, and F02 viewer/export.
 
 Suggested commit: `feat: bootstrap visual mine safety perception lab`
