@@ -1,0 +1,18 @@
+video:
+  width: 640
+  height: 360
+  fps: 20
+  frames: 60
+
+zone:
+  name: Exclusion zone
+  # Vertices are image pixels, ordered around the polygon.
+  vertices_px:
+    - [200, 150]
+    - [320, 150]
+    - [320, 260]
+    - [200, 260]
+
+detection:
+  track_id: 1
+  missing_frame: null
