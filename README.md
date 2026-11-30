@@ -1,0 +1,73 @@
+# MineSafe Vision — F01 Synthetic Perception Viewer
+
+MineSafe Vision is a CPU-first, deterministic visual lab for industrial perception. F01 renders an original 640×360 mine haul-road scene with a pedestrian and a haul truck, applies a simulated fixed-ID person detection, and checks the pedestrian's bottom-center support point against an image-space exclusion polygon.
+
+This is a simulation only. It is not validated on a mine site and must not be used as an operational safety system.
+
+## Run the demo
+
+Install the project and its test extra in a Python 3.10+ environment:
+
+```bash
+python3 -m pip install -e '.[dev]'
+```
+
+Open the interactive viewer:
+
+```bash
+make demo
+```
+
+Controls: **Space** pauses or resumes, **N** advances one frame while paused, **R** restarts from frame 0 and rereads the YAML configuration, and **Q** or **Esc** closes the window. The overlay is explicitly labeled `SIMULATION`.
+
+## Headless export
+
+Export the 60-frame MP4 and its per-frame CSV without opening a window:
+
+```bash
+make export
+```
+
+This writes `artifacts/demo.mp4` and `artifacts/demo.csv`. Frame 25 omits the simulated detection, so its state is `UNKNOWN` and its position fields are empty. To select another omitted frame or another output path:
+
+```bash
+python3 scripts/run_demo.py --headless --missing-frame 25 \
+  --output artifacts/demo.mp4 --csv artifacts/demo.csv
+```
+
+For a headless run without a simulated drop, omit `--missing-frame`:
+
+```bash
+python3 scripts/run_demo.py --headless
+```
+
+## Zone and coordinate convention
+
+Edit `zone.vertices_px` in [`configs/demo.yaml`](configs/demo.yaml). The four values are `(x, y)` pixel coordinates measured from the image's top-left corner; x increases right and y increases down. On replay start or **R**, the YAML file is read again. Polygon edges count as inside.
+
+The simulated pedestrian support point is `(120 + 4*n, 220)` px at frame `n`. The box's lower center represents the footpoint used by the geometric rule. With the default rectangle, frame 19 is outside at x=196 px and frame 20 is inside on the left boundary at x=200 px (video time 1.00 s).
+
+## Latency and CSV
+
+The CSV has one row per video frame and records frame index, video timestamp, footpoint coordinates, zone status, rule latency, overlay latency, and their sum. `rule_latency_ms` times the point-in-polygon / missing-detection decision. `overlay_latency_ms` times grid, zone, detection, frame/time, status, and timing-panel drawing. The numeric timing values are refreshed immediately afterward so the measurement does not recursively time its own final refresh. MP4/CSV writing, playback pause, and `waitKey` time are outside both measurements.
+
+`stage_latency_ms` is rule plus overlay latency; the headless command reports its p95 (and p95 for each stage) by reading the exported CSV. `STAGE RATE` in the window is the reciprocal of the two measured stages, not end-to-end playback FPS. Video time is `frame / 20`, independent of processing latency.
+
+## Tests
+
+```bash
+make test
+```
+
+The tests cover an exterior point, an edge point, an interior point, a missing detection (`UNKNOWN`), a missing detection at frame 25, and reloading a changed polygon after replay reset.
+
+## Components
+
+- `frame_source.py` renders the synthetic scene with OpenCV.
+- `detector.py` returns the fixed-ID simulated person hypothesis and optional dropout.
+- `geometry.py` implements the inclusive image-pixel point-in-polygon rule.
+- `visualizer.py` draws the grid, polygon, detection evidence, state, and measured-stage panel; it also hosts interactive controls through `demo.py`.
+- `replay.py` composes the stages and reloads configuration when reset.
+- `exporter.py` writes MP4 and CSV after the measured stages finish.
+
+Suggested commit: `feat: bootstrap visual mine safety perception lab`
