@@ -20,11 +20,18 @@ class F08Visualizer:
         scene: F08SyntheticScene,
         results: dict[int, PolicyResult],
         selected: tuple[int, AlertEvent] | None = None,
+        live_mode: bool = False,
+        active_n: int | None = None,
+        reload_error: str | None = None,
+        time_base_s: float = 0.0,
     ) -> np.ndarray:
         canvas = np.full((self.HEIGHT, self.WIDTH, 3), (28, 32, 35), dtype=np.uint8)
-        cv2.putText(canvas, "F08 | ZONE ALERTS AS TEMPORAL EVENTS", (25, 36), cv2.FONT_HERSHEY_DUPLEX, 0.82, (235, 240, 233), 2, cv2.LINE_AA)
+        title = "F10 | LIVE CONFIGURATION REPLAY" if live_mode else "F08 | ZONE ALERTS AS TEMPORAL EVENTS"
+        controls = "SPACE pause  N step  L reload config and reset  R restart active N  Q quit" if live_mode else "SPACE pause  N step  A select alert  V seek evidence  R replay  Q quit"
+        cv2.putText(canvas, title, (25, 36), cv2.FONT_HERSHEY_DUPLEX, 0.82, (235, 240, 233), 2, cv2.LINE_AA)
         cv2.putText(canvas, "SIMULATION  |  60 frames at 20 fps  |  annotations and state input are separate", (27, 67), cv2.FONT_HERSHEY_SIMPLEX, 0.47, (173, 187, 185), 1, cv2.LINE_AA)
-        cv2.putText(canvas, f"FRAME {frame_index:02d}/59  |  t={frame_index/config.fps:.2f}s  |  SPACE pause  N step  A select alert  V seek evidence  R replay  Q quit", (27, 94), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (198, 205, 201), 1, cv2.LINE_AA)
+        video_time_s = time_base_s + frame_index / config.fps
+        cv2.putText(canvas, f"FRAME {frame_index:02d}/59  |  t={video_time_s:.2f}s  |  {controls}", (27, 94), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (198, 205, 201), 1, cv2.LINE_AA)
 
         scene_frame = scene.render(frame_index)
         canvas[118:478, 25:665] = scene_frame
@@ -45,7 +52,9 @@ class F08Visualizer:
             color = (235, 112, 87) if timeline.alert_active else (180, 192, 187)
             cv2.putText(canvas, line, (panel_x + 18, y), cv2.FONT_HERSHEY_SIMPLEX, 0.39, color, 1, cv2.LINE_AA)
             cv2.putText(canvas, f"TP/FP/FN {len(result.matches)}/{len(result.false_positive_alert_ids)}/{len(result.missed_reference_ids)}  |  P {result.precision:.0%}  R {result.recall:.0%}", (panel_x + 48, y + 17), cv2.FONT_HERSHEY_SIMPLEX, 0.32, (145, 158, 154), 1, cv2.LINE_AA)
-        if selected is None:
+        if live_mode:
+            selected_text = f"ACTIVE N={active_n}; each valid reload resets the clip and temporal rule at frame 0"
+        elif selected is None:
             selected_text = "Selected evidence: none (A cycles alert events; V seeks to its first indication)"
         else:
             n, event = selected
@@ -54,6 +63,8 @@ class F08Visualizer:
                 f"confirmed f{event.confirmation_frame}, alert [{event.start_frame},{event.end_frame})"
             )
         cv2.putText(canvas, selected_text, (panel_x + 18, 454), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (238, 207, 128), 1, cv2.LINE_AA)
+        if reload_error:
+            cv2.putText(canvas, f"RELOAD REJECTED: {reload_error[:76]}", (panel_x + 18, 473), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (90, 105, 245), 1, cv2.LINE_AA)
 
         cv2.putText(canvas, "FRAME-SYNCHRONIZED EVENT TIMELINE", (26, 516), cv2.FONT_HERSHEY_DUPLEX, 0.53, (218, 225, 219), 1, cv2.LINE_AA)
         chart_left, chart_right = 170, self.WIDTH - 42

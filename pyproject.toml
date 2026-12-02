@@ -22,6 +22,7 @@ minesafe-demo = "minesafe.demo:main"
 minesafe-f07 = "minesafe.f07:main"
 minesafe-f08 = "minesafe.f08:main"
 minesafe-f09 = "minesafe.f09:main"
+minesafe-f10 = "minesafe.f10:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

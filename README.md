@@ -295,6 +295,34 @@ The CSV video timestamp remains `frame / 20`: the delayed row changes wall-clock
 
 Recorded CPU run: Intel Core i7-14650HX, Python 3.10.12, OpenCV 4.12.0, 640×360. Overall frame p50/p95 in milliseconds was: perception base 0.0009/0.0014, cached 0.0010/0.0014; rule 0.0031/0.0087 vs. 0.0031/0.0077; decision 0.0040/0.0102 vs. 0.0041/0.0089; composition 0.2394/0.5293 vs. 0.1922/0.4522; image-ready 0.2450/0.5338 vs. 0.1972/0.4570. The acceptance comparison uses the median p95 composition time across the three batches: 0.3724 ms base vs. 0.2351 ms cached, a 36.9% reduction. Cache preparation was 4.096 ms. No normal measured frames exceeded 50 ms (0/900 in each mode); the separate 60 ms injected pause did.
 
+## F10: reload configuration and replay recorded runs
+
+Start the live F08 scene with the F10 session:
+
+```bash
+make f10
+```
+
+Edit `rule.confirmation_frames` in [`configs/f10.yaml`](configs/f10.yaml) while the viewer is open, then press **L**. A valid positive integer takes effect at frame 0 and resets the temporal rule; the viewer shows the active N and any reload error. An invalid value such as `0` leaves the current N, frame, and rule output unchanged. Press **R** to restart the active N, **Space** to pause, **N** to advance while paused, and **Q** or **Esc** to close. Every accepted configuration/restart writes an F10 and F08 effective-config snapshot, an event CSV, and a run manifest under `artifacts/f10_live_runs/`.
+
+Run the reproducible A/B/A sequence and validation without a window:
+
+```bash
+make f10-export
+```
+
+The command calls the existing F08 replay entry point with each saved effective F08 config. It records clip ID, frame-zero time base, frame rate, effective N, event output, and metrics per run. The expected confirmations are N=2 at frames 11 and 33, N=3 at frame 12, and repeated N=2 at frames 11 and 33 (0.55 s and 1.65 s). It writes `artifacts/f10_run_summary.csv`, `artifacts/f10_event_comparison.csv`, `artifacts/f10_comparison.png`, `artifacts/f10_invalid_reload.json`, and `artifacts/f10_validation.json`. Validation checks both event signatures and the complete repeated N=2 state-stream CSV. The N=0 check reloads a real invalid YAML candidate while positioned at frame 17, then verifies N=2 and frame 17 remain active.
+
+Try the manual N=1 case separately:
+
+```bash
+python3 scripts/run_f10.py --headless --manual-n 1 --output-dir /tmp/f10-manual-n1
+```
+
+N=1 confirms the two isolated false indications at frames 4 and 25, as well as the two annotated crossings at frames 10 and 32. The replay state comes from the deterministic F08 synthetic fixture; F10 tests configuration and event replay behavior, not a learned detector.
+
+`f10_session.py` validates and resets the state machine; `f10_viewer.py` provides the live reload controls and comparison visual; `f10.py` persists effective settings and invokes F08 replay with saved configurations. `configs/f10.yaml` controls the clip metadata and active confirmation threshold.
+
 ## Components
 
 - `frame_source.py` renders the synthetic scene with OpenCV.
@@ -310,5 +338,6 @@ Recorded CPU run: Intel Core i7-14650HX, Python 3.10.12, OpenCV 4.12.0, 640×360
 - `f07_source.py` produces deterministic PCG64 measurement streams; `f07_rules.py` defines the shared zone state and uncertainty-band decisions; `f07_evaluation.py` exports replay/metric CSVs; `f07_viewer.py` renders synchronized measurements, confidence bands, and state traces; `f07.py` provides interactive and headless entry points.
 - `f08_source.py` generates independent reference annotations, rule-input states, and synthetic evidence frames; `f08_evaluation.py` confirms alerts and scores temporal intervals; `f08_viewer.py` synchronizes the scene, reference, and policy timelines; `f08.py` writes metrics, plots, and event evidence clips.
 - `f09_overlay.py` draws or caches the fixed grid/polygon layer; `f09_profiling.py` records monotonic stage times and batch statistics; `f09_viewer.py` builds the profiled comparison/replay; `f09.py` runs warmups, alternating repeated batches, equivalence checks, and the isolated injected-delay replay.
+- `f10_session.py` validates live settings and resets replay state; `f10_viewer.py` handles reload controls and the A/B/A comparison; `f10.py` saves effective config/event manifests and replays F08 with each saved configuration.
 
 Suggested commit: `feat: bootstrap visual mine safety perception lab`

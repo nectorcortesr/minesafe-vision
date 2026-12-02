@@ -1,0 +1,9 @@
+replay:
+  clip_id: f08-synthetic-state-fixture-v1
+  source_config: f08.yaml
+  frames: 60
+  fps: 20
+  time_base_s: 0.0
+
+rule:
+  confirmation_frames: 2
