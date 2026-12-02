@@ -113,6 +113,36 @@ This writes `artifacts/f03_comparison.csv`, the frame-20 three-panel PNG, and `a
 
 `src/minesafe/camera.py` implements radial projection and iterative correction. The normalized point `(u, v)` is multiplied by `1 + k1*(u²+v²)`; the same model maps the grid and support point. The baseline deliberately checks a distorted point against the ideal zone. The corrected mode iteratively maps that observed point back to ideal pixels before applying the polygon rule.
 
+## F04: project image points onto metric ground
+
+Run the synchronized camera / bird's-eye viewer:
+
+```bash
+make f04
+```
+
+Press **Space** to pause or resume, **N** to step one frame while paused, **R** to restart and reread `configs/f04.yaml`, and **Q** or **Esc** to close. The camera view shows the synthetic perspective scene and ground-plane exclusion zone; the adjacent view shows the same frame in meters with reference, homography, and fixed-scale positions. All scene and detection evidence is simulated.
+
+Export the comparison PNG and per-frame CSV without a window:
+
+```bash
+make f04-export
+```
+
+This writes `artifacts/f04_comparison.csv` and `artifacts/f04_frame15_comparison.png`. The CSV includes video timestamp, image and ground coordinates, reference / estimated positions, zone states, and Euclidean errors. A separate missing-detection case at frame 15 (0.75 s) is:
+
+```bash
+python3 scripts/run_f04.py --headless --missing-frame 15 \\
+  --csv artifacts/f04_missing_detection.csv \\
+  --png artifacts/f04_missing_detection.png
+```
+
+The dropout keeps the timestamp and reference state, marks both estimated states `UNKNOWN`, and leaves estimate and error columns empty. Missing positions are excluded from positional RMSE.
+
+Edit `trajectory.y_m` in [`configs/f04.yaml`](configs/f04.yaml) to change replay depth. Press **R** in the viewer to reload it. At `Y=5 m`, the first homography `INSIDE` is frame 10 (0.50 s); the fixed-scale baseline is outside for the whole sequence because it ignores perspective and estimates `Y≈3.33 m`. At `Y=8 m`, the homography stays outside, while the fixed-scale baseline produces a false inside state from frame 6; at frame 15 it estimates `Y≈4.44 m` although the reference is at 8 m.
+
+The four calibration marks in `homography.image_points_px` and `homography.ground_points_m` define `H` in the direction **ideal image pixels → ground-plane meters**. `src/minesafe/homography.py` estimates the matrix with OpenCV and projects continuous-valued coordinates. The baseline in `src/minesafe/f04.py` uses configured constant pixel scales and intentionally ignores depth. The reserved-point tolerance is 0.01 m; the zone's inclusive boundary tolerance is configured in meters (`zone.boundary_tolerance_m`). The synthetic plane-to-image equation and calibration marks are mutually consistent, so reserved points and trajectory samples provide an independent check of the estimated transform.
+
 ## Components
 
 - `frame_source.py` renders the synthetic scene with OpenCV.
@@ -122,5 +152,6 @@ This writes `artifacts/f03_comparison.csv`, the frame-20 three-panel PNG, and `a
 - `replay.py` composes the stages and reloads configuration when reset.
 - `exporter.py` writes MP4 and CSV after the measured stages finish.
 - `transforms.py`, `f02.py`, and `f02_viewer.py` implement the letterbox geometry, per-frame comparison, and F02 viewer/export.
+- `homography.py`, `f04.py`, and `f04_viewer.py` implement the image-to-ground transform, metric comparison, CSV/PNG export, and synchronized F04 viewer.
 
 Suggested commit: `feat: bootstrap visual mine safety perception lab`
