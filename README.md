@@ -173,6 +173,37 @@ The 20×40 px pedestrian has `h/w=2.0`, so this setting rejects its detections i
 
 The expected reserved totals are color-only `TP/FP/FN=10/4/0` and filtered `10/0/0`, each with 100% recall on the ten visible pedestrian frames. The two hidden frames are reported separately. A proposal in a hidden frame has no visible ground-truth box to match and therefore remains a false positive.
 
+## F06: temporal association through occlusion
+
+Open the synchronized last-position / constant-velocity viewer:
+
+```bash
+make f06
+```
+
+Both panels use the same image-only F05 component boxes and timestamps. Solid boxes and footpoints are observed detections; dashed boxes and points are tracker predictions labeled `NOT_OBSERVED`. The footer keeps the observation gap visible. Press **Space** to pause/resume, **N** to step one frame while paused, **R** to restart, and **Q** or **Esc** to close.
+
+Export the 20-frame nominal and turnaround replays:
+
+```bash
+make f06-export
+```
+
+This writes annotated comparison MP4s, separate simulator-reference CSVs, per-frame tracker CSVs, a synchronized frame-12 PNG, and a turnaround evidence strip for frames 8–12. Reference identity and visibility are stored separately; tracker updates accept only boxes, footpoints, frame indexes, and timestamps.
+
+The nominal replay hides both pedestrians on frames 9–11. IDs are assigned without detection IDs, and the detector input order alternates each frame. The CSV reports reference identity, assigned track ID, observation/prediction state, switch reason, and any expired track IDs. Coverage is reported alongside identity switches so a tracker cannot look better by dropping observations.
+
+The tracker parameters are in [`configs/f06.yaml`](configs/f06.yaml). `max_missing_frames: 3` keeps a track available through three unobserved frames; it expires after the fourth consecutive missing frame. The configured motion gate is 20 px per elapsed frame, scaled by the number of frames since the last observation. This allows the 32 px displacement between frame 8 and frame 12 to be reassociated while retaining a bounded per-frame motion assumption. Constant velocity uses the last two observed footpoints and their timestamps. For scoring, F05 boxes are paired one-to-one with visible reference boxes at the configured IoU threshold of 0.50.
+
+Expected nominal totals with the default lifecycle are 34/34 visible associations for both methods, with two ID switches for last-position association and zero for constant-velocity extrapolation. The turnaround clip reverses both pedestrians inside the hidden interval; this is a separate failure case where constant-velocity extrapolation can produce two ID switches. To reduce track retention to two missing frames and inspect the expiry/rebirth event:
+
+```bash
+python3 scripts/run_f06.py --headless --max-missing-frames 2 \
+  --output-dir /tmp/f06-max-missing-2
+```
+
+The nominal tracks expire at frame 11 in that run; the returning observations receive new IDs at frame 12, with `new_track_after_expiry` in the CSV. With the default three-frame allowance, frame-12 changes from last-position matching are marked `active_track_id_swap`.
+
 ## Components
 
 - `frame_source.py` renders the synthetic scene with OpenCV.
@@ -184,5 +215,6 @@ The expected reserved totals are color-only `TP/FP/FN=10/4/0` and filtered `10/0
 - `transforms.py`, `f02.py`, and `f02_viewer.py` implement the letterbox geometry, per-frame comparison, and F02 viewer/export.
 - `homography.py`, `f04.py`, and `f04_viewer.py` implement the image-to-ground transform, metric comparison, CSV/PNG export, and synchronized F04 viewer.
 - `f05_source.py` generates raw scenes and separate simulator annotations; `f05_detector.py` proposes HSV components and applies the shape rule; `f05_evaluation.py` implements IoU and one-to-one matching; `f05.py` tunes on development, evaluates the other clips, exports artifacts, and launches the viewer.
+- `f06_source.py` renders hidden-crossing scenarios and separate references; `f06_tracker.py` implements one-to-one association with last-position and constant-velocity motion models; `f06_evaluation.py` scores ID continuity and visible coverage without passing references into the tracker; `f06_viewer.py` renders observed and predicted tracks in sync.
 
 Suggested commit: `feat: bootstrap visual mine safety perception lab`
