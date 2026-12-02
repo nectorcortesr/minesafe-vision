@@ -93,9 +93,11 @@ def _export_evidence_clips(
 ) -> list[Path]:
     written: list[Path] = []
     false_alert: tuple[int, AlertEvent] | None = None
-    for alert_id in results[1].false_positive_alert_ids:
-        false_alert = (1, next(alert for alert in results[1].alerts if alert.alert_id == alert_id))
-        break
+    for n, result in sorted(results.items()):
+        if result.false_positive_alert_ids:
+            alert_id = result.false_positive_alert_ids[0]
+            false_alert = (n, next(alert for alert in result.alerts if alert.alert_id == alert_id))
+            break
     brief_reference = next((ref for ref in config.references if ref.event_id == "crossing_brief"), None)
     brief_match = None
     if brief_reference is not None:
@@ -208,3 +210,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
