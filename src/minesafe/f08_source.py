@@ -134,18 +134,26 @@ class F08SyntheticScene:
         self.reference_states = build_reference_states(config)
 
     def render(self, frame_index: int) -> np.ndarray:
+        """Render the F08 viewer frame with its fixed grid and zone layer."""
+        return self._render_scene(frame_index, include_fixed_overlay=True)
+
+    def render_input(self, frame_index: int) -> np.ndarray:
+        """Return the same synthetic camera frame before grid/zone composition."""
+        return self._render_scene(frame_index, include_fixed_overlay=False)
+
+    def _render_scene(self, frame_index: int, include_fixed_overlay: bool) -> np.ndarray:
         if not 0 <= frame_index < self.config.frames:
             raise IndexError("F08 frame index is outside replay")
         image = np.full((self.HEIGHT, self.WIDTH, 3), (112, 137, 147), dtype=np.uint8)
         cv2.fillPoly(image, [np.asarray([[0, 150], [170, 82], [335, 130], [500, 73], [640, 136], [640, 256], [0, 256]], np.int32)], (75, 93, 100))
         cv2.fillPoly(image, [np.asarray([[0, 226], [226, 166], [421, 166], [640, 226], [640, 360], [0, 360]], np.int32)], (60, 67, 71))
         cv2.fillPoly(image, [np.asarray([[0, 222], [640, 219], [640, 360], [0, 360]], np.int32)], (72, 77, 79))
-        for offset in range(-2, 3):
-            cv2.line(image, (320 + 25 * offset, 220), (320 + 112 * offset, 359), (115, 119, 117), 1, cv2.LINE_AA)
-        cv2.line(image, (0, 280), (639, 274), (105, 110, 109), 1, cv2.LINE_AA)
-
-        cv2.rectangle(image, (200, 150), (260, 260), (22, 43, 45), 2)
-        cv2.putText(image, "EXCLUSION ZONE", (198, 141), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (96, 111, 246), 1, cv2.LINE_AA)
+        if include_fixed_overlay:
+            for offset in range(-2, 3):
+                cv2.line(image, (320 + 25 * offset, 220), (320 + 112 * offset, 359), (115, 119, 117), 1, cv2.LINE_AA)
+            cv2.line(image, (0, 280), (639, 274), (105, 110, 109), 1, cv2.LINE_AA)
+            cv2.rectangle(image, (200, 150), (260, 260), (22, 43, 45), 2)
+            cv2.putText(image, "EXCLUSION ZONE", (198, 141), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (96, 111, 246), 1, cv2.LINE_AA)
         visible_crossing = self.reference_states[frame_index] == ZoneState.INSIDE
         not_observed = self.reference_states[frame_index] == ZoneState.NOT_OBSERVED
         if visible_crossing:

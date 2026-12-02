@@ -260,6 +260,41 @@ The outputs are `artifacts/f08_events.csv`, `artifacts/f08_state_stream.csv`, `a
 
 For the default 60-frame stream, observable coverage is 55/60; `[42,47)` remains an explicit 0.25 s gap. N=1 yields `TP/FP/FN=2/2/0` (50% precision, 100% recall); N=2 yields `2/0/0` (100%/100%) and confirms the brief event at frame 33, one frame / 50 ms after its first indication at frame 32; N=3 yields `1/0/1` (100% precision, 50% recall) and misses the two-frame event. An active alert is closed with `interrupted=true` if an uncertain or unobserved state arrives before `OUTSIDE`.
 
+## F09: latency and static-overlay profiling
+
+Run the three-batch CPU comparison and open the annotated replay:
+
+```bash
+make f09
+```
+
+For export without a window:
+
+```bash
+make f09-export
+```
+
+F09 replays the same 60-frame F08 state fixture with `N=2`. It performs one warmup per mode, then three batches of five replays per mode in alternating order. The temporal rule resets for every replay. `artifacts/f09_f08_reference_n2.csv` preserves F08 reference/input states and the expected confirmation frames 11 and 33. `artifacts/f09_profile_raw.csv` contains monotonic timestamps at entry-ready, perception-end, rule-end, and image-ready, plus per-stage durations for all measured frames. `artifacts/f09_batch_metrics.csv` contains per-tandem p50/p95 and budget misses. `artifacts/f09_fault_injection.csv` records the separate 60 ms pause run. The PNGs compare normal rendering and the injected-delay frame; `artifacts/f09_profiled_replay.mp4` shows the per-frame stage panel.
+
+The timing starts after a synthetic source frame is available. The perception adapter reads a known F08 state fixture; this is synthetic observation input and does not run an image detector. Decision time ends when the existing streaming temporal rule returns its state. Image-ready time ends after the fixed layer and dynamic status overlay are composed. Capture, source rendering, upstream queues, playback pacing, GUI calls, and file writing are excluded. The one-time fixed-layer preparation is timed separately. Both modes draw the grid and zone before the same dynamic overlay; cache keys include image resolution, polygon vertices, and grid spacing, and rebuild when any key changes.
+
+The default one-off pause is injected into the measured perception-adapter stage at frame 10. Move it to frame 33 and export only that faulted comparison with:
+
+```bash
+python3 scripts/run_f09.py --headless --injected-pause-frame 33 --output-dir /tmp/f09-pause-frame-33
+```
+
+To repeat only the injected-fault replay, without rerunning the 30 benchmark replays per mode:
+
+```bash
+python3 scripts/run_f09.py --headless --fault-only --injected-pause-frame 33 \
+  --output-dir /tmp/f09-pause-frame-33
+```
+
+The CSV video timestamp remains `frame / 20`: the delayed row changes wall-clock latency, not the F08 confirmation frame. F09 reports p50/p95 per stage, counts rows where image-ready time exceeds 50 ms, and checks exact equality of states, event intervals, confirmation frames, and composed pixels between modes. `f09_summary.json` records CPU/Python/OpenCV environment, cache cost, repeat order, and equivalence results.
+
+Recorded CPU run: Intel Core i7-14650HX, Python 3.10.12, OpenCV 4.12.0, 640×360. Overall frame p50/p95 in milliseconds was: perception base 0.0009/0.0014, cached 0.0010/0.0014; rule 0.0031/0.0087 vs. 0.0031/0.0077; decision 0.0040/0.0102 vs. 0.0041/0.0089; composition 0.2394/0.5293 vs. 0.1922/0.4522; image-ready 0.2450/0.5338 vs. 0.1972/0.4570. The acceptance comparison uses the median p95 composition time across the three batches: 0.3724 ms base vs. 0.2351 ms cached, a 36.9% reduction. Cache preparation was 4.096 ms. No normal measured frames exceeded 50 ms (0/900 in each mode); the separate 60 ms injected pause did.
+
 ## Components
 
 - `frame_source.py` renders the synthetic scene with OpenCV.
@@ -274,5 +309,6 @@ For the default 60-frame stream, observable coverage is 55/60; `[42,47)` remains
 - `f06_source.py` renders hidden-crossing scenarios and separate references; `f06_tracker.py` implements one-to-one association with last-position and constant-velocity motion models; `f06_evaluation.py` scores ID continuity and visible coverage without passing references into the tracker; `f06_viewer.py` renders observed and predicted tracks in sync.
 - `f07_source.py` produces deterministic PCG64 measurement streams; `f07_rules.py` defines the shared zone state and uncertainty-band decisions; `f07_evaluation.py` exports replay/metric CSVs; `f07_viewer.py` renders synchronized measurements, confidence bands, and state traces; `f07.py` provides interactive and headless entry points.
 - `f08_source.py` generates independent reference annotations, rule-input states, and synthetic evidence frames; `f08_evaluation.py` confirms alerts and scores temporal intervals; `f08_viewer.py` synchronizes the scene, reference, and policy timelines; `f08.py` writes metrics, plots, and event evidence clips.
+- `f09_overlay.py` draws or caches the fixed grid/polygon layer; `f09_profiling.py` records monotonic stage times and batch statistics; `f09_viewer.py` builds the profiled comparison/replay; `f09.py` runs warmups, alternating repeated batches, equivalence checks, and the isolated injected-delay replay.
 
 Suggested commit: `feat: bootstrap visual mine safety perception lab`

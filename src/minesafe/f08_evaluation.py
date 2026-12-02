@@ -63,89 +63,120 @@ class PolicyResult:
     delays_s: tuple[float, ...]
 
 
-def extract_alerts(states: list[ZoneState], confirmation_frames: int) -> tuple[list[AlertEvent], list[IndicationRun], list[AlertFrame]]:
-    """Open on confirmation; interruption never implies a physical OUTSIDE."""
-    if confirmation_frames <= 0:
-        raise ValueError("confirmation_frames must be positive")
-    alerts: list[AlertEvent] = []
-    indications: list[IndicationRun] = []
-    timeline: list[AlertFrame] = []
-    run_start: int | None = None
-    run_count = 0
-    run_confirmation: int | None = None
-    active_alert: AlertEvent | None = None
+class StreamingTemporalRule:
+    """Incremental F08 rule. Reset it at each replay boundary."""
 
-    def finish_run(end: int, interrupted_by: str) -> None:
-        nonlocal run_start, run_count, run_confirmation
-        if run_start is not None:
-            indications.append(IndicationRun(run_start, end, run_confirmation, interrupted_by))
-        run_start = None
-        run_count = 0
-        run_confirmation = None
+    def __init__(self, confirmation_frames: int) -> None:
+        if confirmation_frames <= 0:
+            raise ValueError("confirmation_frames must be positive")
+        self.confirmation_frames = confirmation_frames
+        self.reset()
 
-    for index, state in enumerate(states):
-        first_indication = state == ZoneState.INSIDE and run_start is None
+    def reset(self) -> None:
+        self.alerts: list[AlertEvent] = []
+        self.indications: list[IndicationRun] = []
+        self.timeline: list[AlertFrame] = []
+        self.run_start: int | None = None
+        self.run_count = 0
+        self.run_confirmation: int | None = None
+        self.active_alert: AlertEvent | None = None
+        self._finished = False
+
+    def _finish_run(self, end: int, reason: str) -> None:
+        if self.run_start is not None:
+            self.indications.append(
+                IndicationRun(self.run_start, end, self.run_confirmation, reason)
+            )
+        self.run_start = None
+        self.run_count = 0
+        self.run_confirmation = None
+
+    def update(self, frame_index: int, state: ZoneState) -> AlertFrame:
+        """Consume one state and return this frame's alert decision."""
+        if self._finished:
+            raise RuntimeError("Cannot update a finished temporal rule; reset it first")
+        if frame_index != len(self.timeline):
+            raise ValueError("Temporal rule frames must be contiguous and start at zero")
+        first_indication = state == ZoneState.INSIDE and self.run_start is None
         confirmed = False
         if state == ZoneState.INSIDE:
-            if run_start is None:
-                run_start = index
-                run_count = 0
-            run_count += 1
-            if run_count == confirmation_frames:
-                run_confirmation = index
-                alert_id = f"A{len(alerts) + 1:03d}"
-                active_alert = AlertEvent(
-                    alert_id=alert_id,
-                    first_indication_frame=run_start,
-                    confirmation_frame=index,
-                    start_frame=index,
-                    end_frame=len(states),
+            if self.run_start is None:
+                self.run_start = frame_index
+                self.run_count = 0
+            self.run_count += 1
+            if self.run_count == self.confirmation_frames:
+                self.run_confirmation = frame_index
+                self.active_alert = AlertEvent(
+                    alert_id=f"A{len(self.alerts) + 1:03d}",
+                    first_indication_frame=self.run_start,
+                    confirmation_frame=frame_index,
+                    start_frame=frame_index,
+                    end_frame=frame_index + 1,
                     interrupted=False,
                     close_reason="end_of_replay",
                 )
-                alerts.append(active_alert)
+                self.alerts.append(self.active_alert)
                 confirmed = True
         elif state == ZoneState.OUTSIDE:
-            if active_alert is not None:
+            if self.active_alert is not None:
                 closed = AlertEvent(
-                    **{**active_alert.__dict__, "end_frame": index, "close_reason": "outside"}
+                    **{**self.active_alert.__dict__, "end_frame": frame_index, "close_reason": "outside"}
                 )
-                alerts[-1] = closed
-                active_alert = None
-            finish_run(index, "outside")
+                self.alerts[-1] = closed
+                self.active_alert = None
+            self._finish_run(frame_index, "outside")
         elif state in {ZoneState.UNCERTAIN, ZoneState.NOT_OBSERVED}:
             reason = state.value.lower()
-            if active_alert is not None:
+            if self.active_alert is not None:
                 closed = AlertEvent(
                     **{
-                        **active_alert.__dict__,
-                        "end_frame": index,
+                        **self.active_alert.__dict__,
+                        "end_frame": frame_index,
                         "interrupted": True,
                         "close_reason": reason,
                     }
                 )
-                alerts[-1] = closed
-                active_alert = None
-            finish_run(index, reason)
+                self.alerts[-1] = closed
+                self.active_alert = None
+            self._finish_run(frame_index, reason)
         else:
             raise ValueError(f"Unsupported F07 zone state: {state}")
-        timeline.append(
-            AlertFrame(
-                frame_index=index,
-                input_state=state,
-                first_indication=first_indication,
-                confirmation=confirmed,
-                alert_active=active_alert is not None,
-                alert_id=active_alert.alert_id if active_alert is not None else None,
-            )
+        record = AlertFrame(
+            frame_index=frame_index,
+            input_state=state,
+            first_indication=first_indication,
+            confirmation=confirmed,
+            alert_active=self.active_alert is not None,
+            alert_id=self.active_alert.alert_id if self.active_alert is not None else None,
         )
+        self.timeline.append(record)
+        return record
 
-    if active_alert is not None:
-        # Its initial end is len(states), so it already closes at the replay
-        # boundary without an inferred OUTSIDE transition.
-        active_alert = None
-    finish_run(len(states), "end_of_replay")
-    return alerts, indications, timeline
+    def finish(self) -> tuple[list[AlertEvent], list[IndicationRun], list[AlertFrame]]:
+        """Close replay-open evidence at its time boundary, not as an exit."""
+        if not self._finished:
+            end_frame = len(self.timeline)
+            if self.active_alert is not None:
+                closed = AlertEvent(
+                    **{
+                        **self.active_alert.__dict__,
+                        "end_frame": end_frame,
+                        "close_reason": "end_of_replay",
+                    }
+                )
+                self.alerts[-1] = closed
+                self.active_alert = None
+            self._finish_run(end_frame, "end_of_replay")
+            self._finished = True
+        return self.alerts, self.indications, self.timeline
+
+
+def extract_alerts(states: list[ZoneState], confirmation_frames: int) -> tuple[list[AlertEvent], list[IndicationRun], list[AlertFrame]]:
+    """Open on confirmation; interruption never implies a physical OUTSIDE."""
+    machine = StreamingTemporalRule(confirmation_frames)
+    for index, state in enumerate(states):
+        machine.update(index, state)
+    return machine.finish()
 
 
 def temporal_iou(first: tuple[int, int], second: tuple[int, int]) -> float:

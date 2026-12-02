@@ -1,0 +1,19 @@
+replay:
+  frames: 60
+  fps: 20
+  clip_id: f08-synthetic-state-fixture-v1
+  confirmation_frames: 2
+
+profile:
+  budget_ms: 50.0
+  batches: 3
+  replays_per_batch: 5
+  warmup_replays_per_mode: 1
+
+overlay:
+  grid_spacing_px: 32
+  zone_vertices_px: [[200, 150], [260, 150], [260, 260], [200, 260]]
+
+fault_injection:
+  frame: 10
+  delay_ms: 60.0
