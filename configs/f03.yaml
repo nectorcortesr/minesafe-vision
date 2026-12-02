@@ -1,0 +1,22 @@
+replay:
+  width: 640
+  height: 360
+  fps: 20
+  frames: 40
+
+camera:
+  fx: 400.0
+  fy: 400.0
+  cx: 320.0
+  cy: 180.0
+  k1: -0.30
+  correction_tolerance_px: 0.000001
+  max_iterations: 50
+
+zone:
+  name: Exclusion zone
+  vertices_px:
+    - [400, 150]
+    - [510, 150]
+    - [510, 210]
+    - [400, 210]

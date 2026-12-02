@@ -15,7 +15,11 @@ class SyntheticMineFrameSource:
         self.width = width
         self.height = height
 
-    def read(self, frame_index: int) -> np.ndarray:
+    def read(
+        self,
+        frame_index: int,
+        pedestrian_footpoint_px: tuple[int, int] | None = None,
+    ) -> np.ndarray:
         image = np.zeros((self.height, self.width, 3), dtype=np.uint8)
 
         # Dusty evening sky and layered mine ridges.
@@ -40,7 +44,8 @@ class SyntheticMineFrameSource:
         cv2.circle(image, (420, 300), 3, (130, 124, 105), -1)
 
         self._draw_truck(image)
-        self._draw_pedestrian(image, *pedestrian_footpoint(frame_index))
+        footpoint = pedestrian_footpoint_px or pedestrian_footpoint(frame_index)
+        self._draw_pedestrian(image, *footpoint)
         return image
 
     @staticmethod

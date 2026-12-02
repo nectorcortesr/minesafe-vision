@@ -93,6 +93,26 @@ python3 scripts/run_f02.py --headless --canvas-width 480 --canvas-height 320 \
 
 For 320×240, the transform is scale 0.5 with a 30 px vertical offset; the support point `(200, 220)` maps to `(100, 140)`. For 480×320, it is scale 0.75 with a 25 px vertical offset, mapping that point to `(150, 190)`. `src/minesafe/transforms.py` keeps these coordinates continuous; rounding occurs only when pixels are drawn.
 
+## F03: radial lens distortion
+
+Start the three-panel ideal / distorted / corrected replay:
+
+```bash
+make f03
+```
+
+The viewer keeps the same frame in all panels and shows a frame-synchronized state timeline. Press **Space** to pause/resume, **N** to step while paused, **R** to restart and reload `configs/f03.yaml`, and **Q** or **Esc** to close. Change only `camera.k1` in that file to compare distortion strength.
+
+Export the 40-frame comparison without a window:
+
+```bash
+make f03-export
+```
+
+This writes `artifacts/f03_comparison.csv`, the frame-20 three-panel PNG, and `artifacts/f03_exit_frames_18_22.png` as evidence of the delayed exit. The scenario uses a known synthetic camera model for geometric evaluation; it does not estimate calibration parameters from real observations.
+
+`src/minesafe/camera.py` implements radial projection and iterative correction. The normalized point `(u, v)` is multiplied by `1 + k1*(u²+v²)`; the same model maps the grid and support point. The baseline deliberately checks a distorted point against the ideal zone. The corrected mode iteratively maps that observed point back to ideal pixels before applying the polygon rule.
+
 ## Components
 
 - `frame_source.py` renders the synthetic scene with OpenCV.
