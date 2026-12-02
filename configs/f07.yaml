@@ -1,0 +1,28 @@
+replay:
+  frames: 400
+  fps: 20
+
+measurement:
+  noise_sigma_m: 0.10
+
+uncertainty:
+  sigma_band_m: 0.10
+  confidence_multiplier: 1.96
+
+demo:
+  comparison_frame: 25
+  missing_frame: 200
+
+scenarios:
+  near:
+    x_real_m: 0.10
+    bias_m: 0.00
+    seed: 7
+  far:
+    x_real_m: 0.35
+    bias_m: 0.00
+    seed: 8
+  biased:
+    x_real_m: 0.10
+    bias_m: -0.25
+    seed: 9

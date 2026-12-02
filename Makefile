@@ -1,4 +1,4 @@
-.PHONY: demo export f02 f02-export f03 f03-export f04 f04-export f05 f05-export f06 f06-export test
+.PHONY: demo export f02 f02-export f03 f03-export f04 f04-export f05 f05-export f06 f06-export f07 f07-export test
 
 demo:
 	python3 scripts/run_demo.py
@@ -35,6 +35,12 @@ f06:
 
 f06-export:
 	python3 scripts/run_f06.py --headless
+
+f07:
+	python3 scripts/run_f07.py
+
+f07-export:
+	python3 scripts/run_f07.py --headless
 
 test:
 	PYTHONPATH=src python3 -m pytest

@@ -204,6 +204,40 @@ python3 scripts/run_f06.py --headless --max-missing-frames 2 \
 
 The nominal tracks expire at frame 11 in that run; the returning observations receive new IDs at frame 12, with `new_track_after_expiry` in the CSV. With the default three-frame allowance, frame-12 changes from last-position matching are marked `active_track_id_swap`.
 
+## F07: uncertainty near an exclusion boundary
+
+Open the synchronized three-scenario uncertainty viewer:
+
+```bash
+make f07
+```
+
+The viewer separates simulator truth from sensor measurement and draws the measured value, its `±1.96 sigma` band, and the `X=0 m` exclusion edge. The lower trace shows all 400 frames; its color indicates `INSIDE`, `OUTSIDE`, or `UNCERTAIN`. Press **Space** to pause/resume, **N** to step while paused, **R** to reload `configs/f07.yaml` and replay with the same seeded noise, and **Q** or **Esc** to close.
+
+Export the three scenario CSVs, a summary CSV, and a comparison PNG without opening a window:
+
+```bash
+make f07-export
+```
+
+The normal exports are `artifacts/f07_near.csv`, `artifacts/f07_far.csv`, `artifacts/f07_biased.csv`, `artifacts/f07_metrics.csv`, and `artifacts/f07_uncertainty_comparison.png`. A separate near-boundary replay at frame 200 is written to `artifacts/f07_missing_observation.csv`; it keeps the 10.000 s timestamp and marks both rules `NOT_OBSERVED`. An arbitrary one-frame dropout can be exported with:
+
+```bash
+python3 scripts/run_f07.py --headless --scenario near --missing-frame 25 \
+  --output-dir /tmp/f07-missing-25
+```
+
+Edit `uncertainty.sigma_band_m` in [`configs/f07.yaml`](configs/f07.yaml), save, and press **R** to repeat with the same PCG64 samples. The same comparison can be exported without editing the file:
+
+```bash
+python3 scripts/run_f07.py --headless --scenario near --sigma-band 0.05 \
+  --output-dir /tmp/f07-near-sigma-005
+```
+
+`src/minesafe/f07_source.py` generates measurements using `numpy.random.Generator(PCG64(seed))`; the rule sees only `x_observed_m`. `src/minesafe/f07_rules.py` implements the binary baseline and the interval decision. A band with its upper edge at or below zero is `INSIDE`; one whose lower edge is strictly above zero is `OUTSIDE`; a band spanning/touching zero from the outside is `UNCERTAIN`; no sample is `NOT_OBSERVED`. `src/minesafe/f07_evaluation.py` compares decisions and interval coverage to the simulator reference, which remains separate from the rule input.
+
+For the default `sigma_band_m=0.10`, the seeded simulation reports: near boundary, 68 binary vs. 1 band false `INSIDE`, 52/400 firm band decisions, and 385/400 empirical coverage; far, 0 vs. 0 false `INSIDE`, 373/400 firm decisions, and 380/400 coverage; biased, 376 vs. 126 false `INSIDE`, 126/400 firm decisions, and 124/400 coverage. With the near scenario's band sigma changed to 0.05 m, the same measurements produce 192/400 firm decisions and 281/400 coverage. A narrower band makes more classifications firm while covering the truth less often; the sensor samples themselves do not change.
+
 ## Components
 
 - `frame_source.py` renders the synthetic scene with OpenCV.
@@ -216,5 +250,6 @@ The nominal tracks expire at frame 11 in that run; the returning observations re
 - `homography.py`, `f04.py`, and `f04_viewer.py` implement the image-to-ground transform, metric comparison, CSV/PNG export, and synchronized F04 viewer.
 - `f05_source.py` generates raw scenes and separate simulator annotations; `f05_detector.py` proposes HSV components and applies the shape rule; `f05_evaluation.py` implements IoU and one-to-one matching; `f05.py` tunes on development, evaluates the other clips, exports artifacts, and launches the viewer.
 - `f06_source.py` renders hidden-crossing scenarios and separate references; `f06_tracker.py` implements one-to-one association with last-position and constant-velocity motion models; `f06_evaluation.py` scores ID continuity and visible coverage without passing references into the tracker; `f06_viewer.py` renders observed and predicted tracks in sync.
+- `f07_source.py` produces deterministic PCG64 measurement streams; `f07_rules.py` defines the shared zone state and uncertainty-band decisions; `f07_evaluation.py` exports replay/metric CSVs; `f07_viewer.py` renders synchronized measurements, confidence bands, and state traces; `f07.py` provides interactive and headless entry points.
 
 Suggested commit: `feat: bootstrap visual mine safety perception lab`
