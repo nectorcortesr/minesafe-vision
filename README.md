@@ -143,6 +143,36 @@ Edit `trajectory.y_m` in [`configs/f04.yaml`](configs/f04.yaml) to change replay
 
 The four calibration marks in `homography.image_points_px` and `homography.ground_points_m` define `H` in the direction **ideal image pixels → ground-plane meters**. `src/minesafe/homography.py` estimates the matrix with OpenCV and projects continuous-valued coordinates. The baseline in `src/minesafe/f04.py` uses configured constant pixel scales and intentionally ignores depth. The reserved-point tolerance is 0.01 m; the zone's inclusive boundary tolerance is configured in meters (`zone.boundary_tolerance_m`). The synthetic plane-to-image equation and calibration marks are mutually consistent, so reserved points and trajectory samples provide an independent check of the estimated transform.
 
+## F05: detection and annotation evaluation
+
+Open the synchronized reserved-clip viewer:
+
+```bash
+make f05
+```
+
+The panels show simulator annotations, the raw HSV mask, and filtered predictions. Green is the pedestrian reference, blue is a matched proposal, and orange is an unmatched proposal. **F** switches the highlighted rule on the current frame, **Space** pauses/resumes, **N** steps while paused, **R** restarts the reserved replay, and **Q** or **Esc** closes it. On frames 8 and 9, the annotation is `NOT_VISIBLE` and the support position is `UNKNOWN`.
+
+Run all clips and export them without a window:
+
+```bash
+make f05-export
+```
+
+The CPU-only run creates deterministic 640×360, 20 fps development and reserved clips (12 frames each) plus an 8-frame tall-decoy challenge. It writes the raw MP4s, separate simulator annotation CSVs, a per-frame detection metrics/box CSV, a development threshold sweep, and frame-4 comparison PNGs to `artifacts/`. The detector processes the rendered image before video compression and receives no annotation data.
+
+The HSV color interval and candidate height/width ratios live in [`configs/f05.yaml`](configs/f05.yaml). The program evaluates candidate shape thresholds using the development clip first, selecting the strictest ratio with zero false negatives; it then freezes that threshold before generating/evaluating the reserved clip. The default sweep selects `h/w >= 1.5`. The IoU gate is 0.50, and xyxy boxes use half-open pixel edges, so width is `x2-x1` and height is `y2-y1`. Box assignments maximize one-to-one matches above the IoU gate.
+
+For the manual development-only ablation at `h/w >= 2.1` while keeping the held-out threshold at 1.5, run:
+
+```bash
+python3 scripts/run_f05.py --headless --dev-threshold 2.1 --output-dir /tmp/f05-dev-2p1
+```
+
+The 20×40 px pedestrian has `h/w=2.0`, so this setting rejects its detections in development. It does not alter the threshold selected from the development sweep or applied to the reserved and challenge clips. The tall same-color challenge lure has `h/w > 1.5` and remains a false positive after filtering, documenting the shape rule's limit.
+
+The expected reserved totals are color-only `TP/FP/FN=10/4/0` and filtered `10/0/0`, each with 100% recall on the ten visible pedestrian frames. The two hidden frames are reported separately. A proposal in a hidden frame has no visible ground-truth box to match and therefore remains a false positive.
+
 ## Components
 
 - `frame_source.py` renders the synthetic scene with OpenCV.
@@ -153,5 +183,6 @@ The four calibration marks in `homography.image_points_px` and `homography.groun
 - `exporter.py` writes MP4 and CSV after the measured stages finish.
 - `transforms.py`, `f02.py`, and `f02_viewer.py` implement the letterbox geometry, per-frame comparison, and F02 viewer/export.
 - `homography.py`, `f04.py`, and `f04_viewer.py` implement the image-to-ground transform, metric comparison, CSV/PNG export, and synchronized F04 viewer.
+- `f05_source.py` generates raw scenes and separate simulator annotations; `f05_detector.py` proposes HSV components and applies the shape rule; `f05_evaluation.py` implements IoU and one-to-one matching; `f05.py` tunes on development, evaluates the other clips, exports artifacts, and launches the viewer.
 
 Suggested commit: `feat: bootstrap visual mine safety perception lab`
