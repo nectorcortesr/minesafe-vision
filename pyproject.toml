@@ -20,6 +20,7 @@ dev = ["pytest>=7.4"]
 [project.scripts]
 minesafe-demo = "minesafe.demo:main"
 minesafe-f07 = "minesafe.f07:main"
+minesafe-f08 = "minesafe.f08:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

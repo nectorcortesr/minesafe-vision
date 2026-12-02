@@ -238,6 +238,28 @@ python3 scripts/run_f07.py --headless --scenario near --sigma-band 0.05 \
 
 For the default `sigma_band_m=0.10`, the seeded simulation reports: near boundary, 68 binary vs. 1 band false `INSIDE`, 52/400 firm band decisions, and 385/400 empirical coverage; far, 0 vs. 0 false `INSIDE`, 373/400 firm decisions, and 380/400 coverage; biased, 376 vs. 126 false `INSIDE`, 126/400 firm decisions, and 124/400 coverage. With the near scenario's band sigma changed to 0.05 m, the same measurements produce 192/400 firm decisions and 281/400 coverage. A narrower band makes more classifications firm while covering the truth less often; the sensor samples themselves do not change.
 
+## F08: evaluate zone alerts as temporal events
+
+Open the synchronized scene and event timeline:
+
+```bash
+make f08
+```
+
+The reference lane, immediate alerts, and N=2/N=3 confirmation lanes share a frame index and timestamp. Press **Space** to pause/resume, **N** to step while paused, **A** to select an alert, **V** to seek to its first-indication evidence frame, **R** to restart and reload `configs/f08.yaml`, and **Q** or **Esc** to close. Yellow markers show first indication; white markers show confirmation. The viewer keeps false alerts red, matched alerts green, and the hidden interval gray.
+
+Run all configured policies and export the event log, frame-state log, timeline PNG, and evidence clips:
+
+```bash
+make f08-export
+```
+
+The outputs are `artifacts/f08_events.csv`, `artifacts/f08_state_stream.csv`, `artifacts/f08_timeline.png`, one short false-alert MP4, and one brief-crossing MP4. Clip filenames and overlays carry the policy, alert ID, evidence frame range, frame number, and video timestamp. Set `events.confirmation_frames` in `configs/f08.yaml` to `[2]` and press **R** to inspect only N=2 on the same deterministic input stream; restore `[1, 2, 3]` to compare the defaults.
+
+`events.references` contains simulator annotations; `rule_input.inside_intervals`, `false_inside_frames`, and `rule_input.not_observed` independently define the input to the temporal decision. `src/minesafe/f08_evaluation.py` consumes the shared F07 `ZoneState` values, preserves every first indication, opens alerts on the confirmation frame without backdating, and treats `UNCERTAIN`/`NOT_OBSERVED` as interruptions rather than physical exits. It matches half-open frame intervals one-to-one by temporal IoU at or above 0.50. `NOT_OBSERVED` coverage is reported separately.
+
+For the default 60-frame stream, observable coverage is 55/60; `[42,47)` remains an explicit 0.25 s gap. N=1 yields `TP/FP/FN=2/2/0` (50% precision, 100% recall); N=2 yields `2/0/0` (100%/100%) and confirms the brief event at frame 33, one frame / 50 ms after its first indication at frame 32; N=3 yields `1/0/1` (100% precision, 50% recall) and misses the two-frame event. An active alert is closed with `interrupted=true` if an uncertain or unobserved state arrives before `OUTSIDE`.
+
 ## Components
 
 - `frame_source.py` renders the synthetic scene with OpenCV.
@@ -251,5 +273,6 @@ For the default `sigma_band_m=0.10`, the seeded simulation reports: near boundar
 - `f05_source.py` generates raw scenes and separate simulator annotations; `f05_detector.py` proposes HSV components and applies the shape rule; `f05_evaluation.py` implements IoU and one-to-one matching; `f05.py` tunes on development, evaluates the other clips, exports artifacts, and launches the viewer.
 - `f06_source.py` renders hidden-crossing scenarios and separate references; `f06_tracker.py` implements one-to-one association with last-position and constant-velocity motion models; `f06_evaluation.py` scores ID continuity and visible coverage without passing references into the tracker; `f06_viewer.py` renders observed and predicted tracks in sync.
 - `f07_source.py` produces deterministic PCG64 measurement streams; `f07_rules.py` defines the shared zone state and uncertainty-band decisions; `f07_evaluation.py` exports replay/metric CSVs; `f07_viewer.py` renders synchronized measurements, confidence bands, and state traces; `f07.py` provides interactive and headless entry points.
+- `f08_source.py` generates independent reference annotations, rule-input states, and synthetic evidence frames; `f08_evaluation.py` confirms alerts and scores temporal intervals; `f08_viewer.py` synchronizes the scene, reference, and policy timelines; `f08.py` writes metrics, plots, and event evidence clips.
 
 Suggested commit: `feat: bootstrap visual mine safety perception lab`
