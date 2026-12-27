@@ -1,0 +1,44 @@
+replay:
+  width: 640
+  height: 360
+  fps: 20
+  frames: 31
+
+projection:
+  cx_px: 320.0
+  cy_px: 300.0
+  lateral_px_per_m: 100.0
+  depth_px_per_ratio: 20.0
+  depth_scale_m: 10.0
+
+trajectory:
+  x_start_m: -1.5
+  x_step_m: 0.1
+  y_m: 5.0
+
+zone:
+  x_min_m: -0.5
+  x_max_m: 0.5
+  y_min_m: 4.0
+  y_max_m: 6.0
+  boundary_tolerance_m: 0.000000001
+
+homography:
+  image_points_px:
+    - [120.0, 300.0]
+    - [520.0, 300.0]
+    - [420.0, 200.0]
+    - [220.0, 200.0]
+  ground_points_m:
+    - [-2.0, 0.0]
+    - [2.0, 0.0]
+    - [2.0, 10.0]
+    - [-2.0, 10.0]
+  validation_tolerance_m: 0.01
+  reserved_points_m:
+    - [1.0, 5.0]
+    - [-1.25, 8.0]
+    - [0.75, 2.5]
+
+detection:
+  missing_frame: null

@@ -1,0 +1,39 @@
+replay:
+  width: 640
+  height: 360
+  fps: 20
+  polygon_px:
+    - [200, 220]
+    - [400, 220]
+    - [400, 320]
+    - [200, 320]
+  include_boundary: true
+
+controlled_fixture:
+  sequence_id: controlled-support-occlusion-seed-303
+  scenario_id: support-point-occlusion-v1
+  partition: development
+  seed: 303
+  support_points_px:
+    - [180, 280]
+    - [200, 280]
+    - null
+    - null
+    - [260, 280]
+    - [420, 280]
+  reference_states:
+    - OUTSIDE
+    - INSIDE
+    - UNKNOWN
+    - UNKNOWN
+    - INSIDE
+    - OUTSIDE
+  reference_events:
+    - {kind: ENTRY, frame_id: 1}
+    - {kind: EXIT, frame_id: 5}
+  reference_unknown_segments:
+    - {first_frame_id: 2, last_frame_id: 3}
+
+dataset:
+  source_config: configs/intrusion/synthetic_sequences.yaml
+  manifest: data/manifests/sequence_manifest.yaml

@@ -1,0 +1,43 @@
+replay:
+  width: 640
+  height: 360
+  fps: 20
+  frames: 12
+
+detector:
+  hsv_lower: [12, 160, 120]
+  hsv_upper: [32, 255, 255]
+  min_component_area_px: 100
+  iou_threshold: 0.50
+  shape_ratio_candidates: [0.5, 1.0, 1.5, 2.1]
+  expected_development_threshold: 1.5
+
+clips:
+  development:
+    background: underground
+    pedestrian_start_xy: [72, 116]
+    pedestrian_step_xy: [22, 4]
+    hidden_frames: []
+    prop:
+      kind: barrier
+      frames: [4, 5, 6, 7]
+      xyxy: [380, 235, 420, 250]
+  reserved:
+    background: open_pit
+    pedestrian_start_xy: [82, 140]
+    pedestrian_step_xy: [18, 2]
+    hidden_frames: [8, 9]
+    prop:
+      kind: barrier
+      frames: [4, 5, 6, 7]
+      xyxy: [385, 250, 425, 265]
+  challenge:
+    frames: 8
+    background: underground_clutter
+    pedestrian_start_xy: [102, 126]
+    pedestrian_step_xy: [20, 3]
+    hidden_frames: []
+    prop:
+      kind: tall_decoy
+      frames: [3, 4, 5, 6]
+      xyxy: [430, 205, 446, 245]

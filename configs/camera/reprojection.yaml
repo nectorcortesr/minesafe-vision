@@ -1,0 +1,20 @@
+image:
+  width: 640
+  height: 360
+
+camera:
+  fx_px: 400.0
+  fy_px: 400.0
+  cx_px: 320.0
+  cy_px: 180.0
+
+model:
+  # B uses this value. The synthetic scene remains fixed at k1=-0.20.
+  k1: -0.20
+
+evaluation:
+  # Deliberate model mismatch used for the C diagnostic.
+  challenge_k1: -0.10
+
+sample:
+  id: fixed_35_point_grid_v1

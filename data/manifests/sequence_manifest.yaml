@@ -1,0 +1,104 @@
+schema_version: 1
+clips:
+  - clip_id: haul-road-west-development-v1
+    sequence_id: haul-road-west-development-seed-041
+    session_id: synthetic-west-session-041
+    scenario_id: open-pit-west-crossing-v1
+    source_type: synthetic
+    partition: development
+    scenario: fixed-camera west crossing; pedestrian hidden behind foreground equipment for frames 20 through 24
+    available: true
+    provenance: locally generated with OpenCV; simulator annotations are written separately from video pixels
+    access_license: project-owned synthetic data; no external dataset license
+    seed_or_capture_reference: PCG64 seed 41 for static scene details; trajectory and occlusion are in configs/intrusion/synthetic_sequences.yaml
+    seed: 41
+    fps: 20
+    frame_count: 60
+    width: 640
+    height: 360
+    time_base_s: 0.0
+    video_path: data/clips/annotation_alignment_development.mp4
+    source_config_path: configs/intrusion/synthetic_sequences.yaml
+    generator_path: src/minesafe/datasets/synthetic_sequences.py
+    annotation_path: data/annotations/annotation_alignment_development.csv
+
+  - clip_id: haul-road-east-evaluation-v1
+    sequence_id: haul-road-east-evaluation-seed-073
+    session_id: synthetic-east-session-073
+    scenario_id: open-pit-east-crossing-v1
+    source_type: synthetic
+    partition: evaluation
+    scenario: fixed-camera east crossing with a distinct trajectory and occlusion interval at frames 27 through 31
+    available: true
+    provenance: locally generated with OpenCV; simulator annotations are written separately from video pixels
+    access_license: project-owned synthetic data; no external dataset license
+    seed_or_capture_reference: PCG64 seed 73 for static scene details; trajectory and occlusion are in configs/intrusion/synthetic_sequences.yaml
+    seed: 73
+    fps: 20
+    frame_count: 60
+    width: 640
+    height: 360
+    time_base_s: 0.0
+    video_path: data/clips/annotation_alignment_evaluation.mp4
+    source_config_path: configs/intrusion/synthetic_sequences.yaml
+    generator_path: src/minesafe/datasets/synthetic_sequences.py
+    annotation_path: data/annotations/annotation_alignment_evaluation.csv
+
+  - clip_id: event-zone-crossings-v1
+    session_id: synthetic-event-development-session-001
+    source_type: synthetic
+    partition: development
+    scenario: two exclusion-zone crossings with isolated false indications and a five-frame unobserved interval
+    available: true
+    provenance: locally generated from a deterministic state fixture; reference labels are generated separately from rule input
+    access_license: project-owned synthetic data; no external dataset license
+    seed_or_capture_reference: deterministic fixture in configs/evaluation/temporal_regression.yaml; no random seed
+    fps: 20
+    time_base_s: 0.0
+    source_config_path: configs/evaluation/temporal_regression.yaml
+    generator_path: src/minesafe/replay/event_fixture.py
+    annotation_path: data/annotations/event_reference.csv
+
+  - clip_id: tracking-haul-truck-occlusion-v1
+    session_id: synthetic-tracking-evaluation-session-001
+    source_type: synthetic
+    partition: evaluation
+    scenario: two pedestrians are occluded by a haul truck for frames 9 through 11
+    available: true
+    provenance: locally rendered by the Tracking nominal scenario with separate simulator identity and visibility annotations
+    access_license: project-owned synthetic data; no external dataset license
+    seed_or_capture_reference: deterministic nominal scenario in configs/perception/tracking_benchmark.yaml; no random seed
+    fps: 20
+    time_base_s: 0.0
+    source_config_path: configs/perception/tracking_benchmark.yaml
+    generator_path: src/minesafe/perception/synthetic_tracks.py
+    annotation_path: data/annotations/tracking_nominal_reference.csv
+
+  - clip_id: controlled-site-capture-pending
+    session_id: null
+    source_type: own_capture
+    partition: planned
+    scenario: controlled pedestrian crossing with measured floor marks; no operational vehicles
+    available: false
+    provenance: planned capture; no recording has been made
+    access_license: pending site and participant authorization
+    seed_or_capture_reference: pending capture log
+    fps: null
+    time_base_s: null
+    pending: camera setup, measured ground marks, consent, access terms, and annotation path
+
+  - clip_id: jrdb-external-evaluation-pending
+    session_id: null
+    source_type: jrdb
+    partition: external_candidate
+    scenario: external pedestrian detection/tracking sequences; mine-zone crossing labels are not supplied by this project
+    available: false
+    provenance: https://jrdb.erc.monash.edu/dataset/
+    access_license: CC BY-NC-SA 3.0; account login required for download
+    seed_or_capture_reference: official JRDB sequence ID pending account access
+    fps: null
+    time_base_s: null
+    download_status: pending
+    archive_size: pending; not verified
+    sample_read_status: pending; no local sample opened
+    annotation_path: null

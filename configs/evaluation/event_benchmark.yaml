@@ -1,0 +1,23 @@
+replay:
+  frames: 60
+  fps: 20
+
+events:
+  references:
+    - {id: crossing_long, start_frame: 10, end_frame: 18}
+    - {id: crossing_brief, start_frame: 32, end_frame: 34}
+  not_observed:
+    - {start_frame: 42, end_frame: 47}
+  false_inside_frames: [4, 25]
+  confirmation_frames: [1, 2, 3]
+  temporal_iou_threshold: 0.50
+
+rule_input:
+  inside_intervals:
+    - [10, 18]
+    - [32, 34]
+  not_observed:
+    - [42, 47]
+
+demo:
+  clip_margin_frames: 2

@@ -1,0 +1,36 @@
+replay:
+  width: 640
+  height: 360
+  fps: 20
+  frames: 20
+  bbox_width_px: 20
+  bbox_height_px: 40
+
+occlusion:
+  first_hidden_frame: 9
+  last_hidden_frame: 11
+
+tracker:
+  max_missing_frames: 3
+  max_distance_px_per_frame: 20.0
+
+evaluation:
+  reference_iou_threshold: 0.50
+
+scenarios:
+  nominal:
+    A:
+      start_footpoint_px: [100, 180]
+      velocity_px_per_frame: [8, 0]
+    B:
+      start_footpoint_px: [260, 184]
+      velocity_px_per_frame: [-8, 0]
+    turnaround_frame: null
+  turnaround:
+    A:
+      start_footpoint_px: [100, 180]
+      velocity_px_per_frame: [8, 0]
+    B:
+      start_footpoint_px: [260, 184]
+      velocity_px_per_frame: [-8, 0]
+    turnaround_frame: 8

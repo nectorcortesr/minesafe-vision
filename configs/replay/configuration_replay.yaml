@@ -1,0 +1,9 @@
+replay:
+  clip_id: event-synthetic-state-fixture-v1
+  source_config: evaluation/event_benchmark.yaml
+  frames: 60
+  fps: 20
+  time_base_s: 0.0
+
+rule:
+  confirmation_frames: 2
