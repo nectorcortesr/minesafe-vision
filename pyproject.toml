@@ -18,11 +18,21 @@ dependencies = [
 dev = ["pytest>=7.4"]
 
 [project.scripts]
-minesafe-demo = "minesafe.demo:main"
-minesafe-f07 = "minesafe.f07:main"
-minesafe-f08 = "minesafe.f08:main"
-minesafe-f09 = "minesafe.f09:main"
-minesafe-f10 = "minesafe.f10:main"
+minesafe-demo = "minesafe.replay.demo:main"
+minesafe-camera-reprojection = "minesafe.camera.reprojection_diagnostic:main"
+minesafe-camera-distortion-replay = "minesafe.camera.distortion_replay:main"
+minesafe-resize-diagnostic = "minesafe.geometry.resize_replay:main"
+minesafe-ground-projection = "minesafe.geometry.ground_projection:main"
+minesafe-detection-benchmark = "minesafe.perception.detection_benchmark:main"
+minesafe-tracking-benchmark = "minesafe.perception.tracking_benchmark:main"
+minesafe-uncertainty-analysis = "minesafe.evaluation.uncertainty_replay:main"
+minesafe-event-benchmark = "minesafe.evaluation.event_benchmark:main"
+minesafe-replay-profile = "minesafe.evaluation.profiling_benchmark:main"
+minesafe-configuration-replay = "minesafe.replay.configuration_benchmark:main"
+minesafe-dataset-readiness = "minesafe.datasets.readiness_benchmark:main"
+minesafe-annotation-alignment = "minesafe.intrusion.annotation_alignment:main"
+minesafe-visibility-diagnostics = "minesafe.intrusion.visibility_diagnostics:main"
+minesafe-pixel-intrusion = "minesafe.intrusion.pixel_baseline:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

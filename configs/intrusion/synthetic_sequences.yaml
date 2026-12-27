@@ -1,0 +1,37 @@
+replay:
+  width: 640
+  height: 360
+  fps: 20
+  frames: 60
+  polygon_px:
+    - [200, 150]
+    - [320, 150]
+    - [320, 260]
+    - [200, 260]
+
+sequences:
+  - clip_id: haul-road-west-development-v1
+    sequence_id: haul-road-west-development-seed-041
+    session_id: synthetic-west-session-041
+    scenario_id: open-pit-west-crossing-v1
+    partition: development
+    seed: 41
+    start_x_px: 120
+    step_x_px: 7
+    foot_y_px: 220
+    occluded_frames: [20, 21, 22, 23, 24]
+    video_path: data/clips/annotation_alignment_development.mp4
+    annotation_path: data/annotations/annotation_alignment_development.csv
+
+  - clip_id: haul-road-east-evaluation-v1
+    sequence_id: haul-road-east-evaluation-seed-073
+    session_id: synthetic-east-session-073
+    scenario_id: open-pit-east-crossing-v1
+    partition: evaluation
+    seed: 73
+    start_x_px: 95
+    step_x_px: 9
+    foot_y_px: 220
+    occluded_frames: [27, 28, 29, 30, 31]
+    video_path: data/clips/annotation_alignment_evaluation.mp4
+    annotation_path: data/annotations/annotation_alignment_evaluation.csv
