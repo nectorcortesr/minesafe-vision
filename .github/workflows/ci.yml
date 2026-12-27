@@ -2,9 +2,9 @@ name: CPU tests
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, diagnose-overlay]
   pull_request:
-    branches: [main, dev]
+    branches: [main, dev, diagnose-overlay]
   workflow_dispatch:
 
 permissions:

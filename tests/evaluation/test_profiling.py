@@ -32,6 +32,12 @@ def test_cached_composition_is_pixel_identical_to_redrawing() -> None:
     cache.prepare(source.shape[1], source.shape[0], config.zone_vertices_px, config.grid_spacing_px)
     base = compose_base(source, config.zone_vertices_px, config.grid_spacing_px)
     cached = compose_cached(source, cache)
+    if not np.array_equal(base, cached):
+        import cv2
+        ys, xs = np.where(np.any(base != cached, axis=2))
+        print("DIAGNOSTIC", "opencv", cv2.__version__, "numpy", np.__version__, "pixels", len(xs), "max_delta", np.max(np.abs(base.astype(int) - cached.astype(int))))
+        for y, x in list(zip(ys, xs))[:12]:
+            print("PIXEL", x, y, "source", source[y,x].tolist(), "base", base[y,x].tolist(), "cached", cached[y,x].tolist(), "layer", cache.layer[y,x].tolist(), "mask", int(cache.mask[y,x]))
     assert np.array_equal(base, cached)
 
 
