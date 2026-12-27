@@ -35,6 +35,22 @@ def test_cached_composition_is_pixel_identical_to_redrawing() -> None:
     assert np.array_equal(base, cached)
 
 
+def test_cached_composition_matches_on_varied_backgrounds() -> None:
+    config = load_profiling_config(ROOT / "configs" / "evaluation" / "profiling.yaml")
+    cache = FixedOverlayCache()
+    cache.prepare(640, 360, config.zone_vertices_px, config.grid_spacing_px)
+    rng = np.random.default_rng(41)
+    for background in (
+        np.zeros((360, 640, 3), dtype=np.uint8),
+        np.full((360, 640, 3), 255, dtype=np.uint8),
+        rng.integers(0, 256, size=(360, 640, 3), dtype=np.uint8),
+    ):
+        assert np.array_equal(
+            compose_base(background, config.zone_vertices_px, config.grid_spacing_px),
+            compose_cached(background, cache),
+        )
+
+
 def test_profile_modes_keep_same_confirmation_frames_and_timestamps() -> None:
     config = load_profiling_config(ROOT / "configs" / "evaluation" / "profiling.yaml")
     event_config = load_event_config(ROOT / "configs" / "evaluation" / "event_benchmark.yaml")
