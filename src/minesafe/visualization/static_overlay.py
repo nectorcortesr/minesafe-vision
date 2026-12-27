@@ -22,6 +22,11 @@ def _draw_fixed_geometry(image: np.ndarray, polygon: tuple[Point, ...], grid_spa
         cv2.line(image, (0, y), (width - 1, y), grid_color, 1, cv2.LINE_8)
     points = np.rint(np.asarray(polygon, dtype=np.float64)).astype(np.int32)
     cv2.polylines(image, [points], True, (50, 83, 243), 2, cv2.LINE_8)
+
+
+def _draw_zone_label(image: np.ndarray, polygon: tuple[Point, ...]) -> None:
+    """Draw text on the destination: some OpenCV versions blend text edges."""
+    points = np.rint(np.asarray(polygon, dtype=np.float64)).astype(np.int32)
     cv2.putText(image, "EXCLUSION ZONE", (int(points[0, 0]), max(18, int(points[0, 1]) - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (85, 127, 247), 1, cv2.LINE_8)
 
 
@@ -80,9 +85,14 @@ class FixedOverlayCache:
 def compose_base(source_frame: np.ndarray, polygon: tuple[Point, ...], grid_spacing_px: int) -> np.ndarray:
     image = source_frame.copy()
     _draw_fixed_geometry(image, polygon, grid_spacing_px)
+    _draw_zone_label(image, polygon)
     return image
 
 
 def compose_cached(source_frame: np.ndarray, cache: FixedOverlayCache) -> np.ndarray:
-    return cache.compose(source_frame)
+    image = cache.compose(source_frame)
+    if cache.key is None:
+        raise RuntimeError("Fixed overlay cache is not prepared")
+    _draw_zone_label(image, cache.key[2])
+    return image
 

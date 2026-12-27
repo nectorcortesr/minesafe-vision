@@ -32,13 +32,23 @@ def test_cached_composition_is_pixel_identical_to_redrawing() -> None:
     cache.prepare(source.shape[1], source.shape[0], config.zone_vertices_px, config.grid_spacing_px)
     base = compose_base(source, config.zone_vertices_px, config.grid_spacing_px)
     cached = compose_cached(source, cache)
-    if not np.array_equal(base, cached):
-        import cv2
-        ys, xs = np.where(np.any(base != cached, axis=2))
-        print("DIAGNOSTIC", "opencv", cv2.__version__, "numpy", np.__version__, "pixels", len(xs), "max_delta", np.max(np.abs(base.astype(int) - cached.astype(int))))
-        for y, x in list(zip(ys, xs))[:12]:
-            print("PIXEL", x, y, "source", source[y,x].tolist(), "base", base[y,x].tolist(), "cached", cached[y,x].tolist(), "layer", cache.layer[y,x].tolist(), "mask", int(cache.mask[y,x]))
     assert np.array_equal(base, cached)
+
+
+def test_cached_composition_matches_on_varied_backgrounds() -> None:
+    config = load_profiling_config(ROOT / "configs" / "evaluation" / "profiling.yaml")
+    cache = FixedOverlayCache()
+    cache.prepare(640, 360, config.zone_vertices_px, config.grid_spacing_px)
+    rng = np.random.default_rng(41)
+    for background in (
+        np.zeros((360, 640, 3), dtype=np.uint8),
+        np.full((360, 640, 3), 255, dtype=np.uint8),
+        rng.integers(0, 256, size=(360, 640, 3), dtype=np.uint8),
+    ):
+        assert np.array_equal(
+            compose_base(background, config.zone_vertices_px, config.grid_spacing_px),
+            compose_cached(background, cache),
+        )
 
 
 def test_profile_modes_keep_same_confirmation_frames_and_timestamps() -> None:
