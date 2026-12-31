@@ -1,0 +1,12 @@
+{
+  "id": "generated-pedestrian-exploratory-v1",
+  "source": "Synthetic image generated for this project with OpenAI image generation; not a real person or site.",
+  "annotation": "Manually estimated bounding rectangle from the displayed generated image; not simulator ground truth.",
+  "reference_xyxy_px": [545, 28, 887, 1042],
+  "image_width_px": 1448,
+  "image_height_px": 1086,
+  "detector_image_width_px": 640,
+  "detector_image_height_px": 480,
+  "selection": "Exploratory case: multiple resize widths were tried before selecting 640 px and groupThreshold=0; this is not a held-out benchmark.",
+  "class": "pedestrian"
+}

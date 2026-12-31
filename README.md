@@ -129,3 +129,7 @@ Run `make ground-footpoint` for the interactive diagnostic, or `make ground-foot
 ## Ground-plane pose sensitivity
 
 Run `make pose-sensitivity` or export with `make pose-sensitivity-export`. In the main replay press **H**, then **A/B** to compare the previous and recalibrated homography. **R** reloads `configs/geometry/pose_sensitivity.yaml` on the fixed sample; **H** returns to the paused replay. The colored camera panel identifies where a vertical pixel perturbation exceeds the configured ground-distance tolerance. Samples that touch or cross the horizon are marked `NO PROJECTION`. Exports under `artifacts/geometry/pose_sensitivity/` contain images, per-point CSV and both matrices. The scenario is synthetic.
+
+## HOG pedestrian detection evaluation
+
+Run `python3 -B scripts/perception/run_hog_evaluation.py` to evaluate the built-in OpenCV HOG + SVM pedestrian detector on the synthetic development sequence, and export a separate exploratory generated-image example. Outputs are stored under `artifacts/perception/hog_evaluation/`. The SVM margin is not a probability, and both thresholds filter the same grouped predictions. See [the evaluation notes](docs/engineering-notes/hog-pedestrian-evaluation.md) for provenance, matching, timing, occlusions and limitations.
